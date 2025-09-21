@@ -1,0 +1,122 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  phone        String   @unique
+  email        String?
+  passwordHash String?
+  role         String   @default("user") // "user" | "admin"
+  wallet       Float    @default(0)
+  membershipId String?
+  referrerId   String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relations
+  membership   Membership? @relation(fields: [membershipId], references: [id])
+  referrer     User?       @relation("UserReferrals", fields: [referrerId], references: [id])
+  referrals    User[]      @relation("UserReferrals")
+  transactions Transaction[]
+  tasks        Task[]
+  otpCodes     OtpCode[]
+
+  @@map("users")
+}
+
+model Membership {
+  id                String @id @default(cuid())
+  code              String @unique // "Intern", "P1", "P2", etc.
+  name              String
+  deposit           Float
+  recoveryCycle     Int    // days
+  dailyIncome       Float
+  tasksPerDay       Int
+  commissionPerTask Float
+  annualIncome      Float
+  color             String @default("#10b981") // for UI theming
+  isActive          Boolean @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  // Relations
+  users User[]
+
+  @@map("memberships")
+}
+
+model Transaction {
+  id          String   @id @default(cuid())
+  userId      String
+  type        String   // "RECHARGE", "WITHDRAWAL", "EARNING", "COMMISSION", "REFERRAL_BONUS"
+  amount      Float
+  provider    String?  // "telebirr" | "cbebirr" | "mock"
+  status      String   // "PENDING" | "SUCCESS" | "FAILED" | "CANCELLED"
+  description String?
+  metadata    String?  // JSON string for additional data
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("transactions")
+}
+
+model Task {
+  id          String   @id @default(cuid())
+  userId      String
+  title       String
+  description String?
+  amount      Float
+  videoUrl    String?
+  thumbnailUrl String?
+  completed   Boolean  @default(false)
+  completedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("tasks")
+}
+
+model OtpCode {
+  id        String   @id @default(cuid())
+  userId    String
+  phone     String
+  code      String
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  // Relations
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("otp_codes")
+}
+
+model Announcement {
+  id        String   @id @default(cuid())
+  title     String
+  content   String
+  type      String   @default("info") // "info" | "success" | "warning" | "error"
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("announcements")
+}
