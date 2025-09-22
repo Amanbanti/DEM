@@ -67,9 +67,10 @@ export default function AdminPage() {
     setSuccess("")
 
     try {
-      const response = await fetch("/api/admin/simulate/daily-run", {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL}/api/admin/simulate/daily-run`, {
         method: "POST",
       })
+      
 
       const data = await response.json()
 
